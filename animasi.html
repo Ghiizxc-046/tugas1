@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Animasi CSS — Nature Playground</title>
+<style>
+  :root{
+    /* Theme (Day default) */
+    --sky-1:#8ec5ff; --sky-2:#dff3ff; --sky-3:#eefbff;
+    --sun:#fde047; --moon:#d1d5db;
+    --hill-1:#7cc0ff; --hill-2:#9bd7ff; --hill-3:#bfe8ff;
+    --tree:#2f7b44; --trunk:#6b4a2b; --grass-1:#8bd57a; --grass-2:#66c064;
+    --water-1:#8ee4ff; --water-2:#2fa9d8; --beam:#ffffffaa;
+    --bird:#222; --cloud:#fff;
+    --wind:1;          /* 1 = sepoi, 1.8 = berangin (di-toggle) */
+    --birds:1;         /* 1 tampil, 0 sembunyi */
+  }
+
+  /* ============ Global ============ */
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0b1220;font:14px/1.4 ui-sans-serif,system-ui;color:#e5e7eb}
+  .wrap{min-height:100%;display:grid;place-items:center;gap:12px;padding:16px}
+
+  /* ============ Controls (CSS-only) ============ */
+  .controls{
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    background:#0f172acc;border:1px solid #23324c;border-radius:12px;padding:8px 10px;
+    box-shadow:0 12px 32px #0006
+  }
+  .badge{background:#052e1b;color:#a7f3d0;border:1px solid #0c6845;padding:3px 8px;border-radius:999px}
+  .toggle{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:10px;border:1px solid #2a3a58;background:#0b1220}
+  .toggle input{appearance:none;width:34px;height:18px;border-radius:999px;background:#1f2a44;position:relative;outline:none;cursor:pointer}
+  .toggle input:before{content:"";position:absolute;inset:2px auto 2px 2px;width:14px;border-radius:50%;background:#cbd5e1;transition:.25s}
+  .toggle input:checked{background:#3656a5}
+  .toggle input:checked:before{transform:translateX(16px);background:#fde047}
+
+  /* ============ Scene ============ */
+  .scene{
+    position:relative; width:min(1100px,96vw); aspect-ratio: 16/9;
+    border-radius:16px; overflow:hidden; border:1px solid #1e2b46;
+    box-shadow:0 20px 60px #0009, inset 0 0 0 1px #ffffff0a;
+    isolation:isolate;
+    background: linear-gradient(180deg,var(--sky-1),var(--sky-2) 55%,var(--sky-3));
+  }
+
+  /* Sky gradient subtle drift */
+  .scene:before{
+    content:""; position:absolute; inset:-20% -10% auto -10%; height:160%;
+    background: radial-gradient(1200px 600px at 60% -20%, #ffffff20, transparent 60%);
+    animation: skyMove 18s linear infinite;
+  }
+  @keyframes skyMove{ to{ transform:translateX(-8%) } }
+
+  /* Sun / Moon */
+  .sun{
+    position:absolute; right:6%; top:10%; width:80px; aspect-ratio:1/1; border-radius:50%;
+    background: radial-gradient(circle at 38% 38%, #fff, var(--sun) 40%, #ffec8a 70%);
+    box-shadow:0 0 60px 20px #fff4;
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float{ 50%{ transform:translateY(6px) } }
+
+  .moon, .stars, .shoot{
+    position:absolute; inset:0; pointer-events:none; opacity:0; transition:.4s;
+  }
+  .moon:before{
+    content:""; position:absolute; right:8%; top:12%; width:64px; aspect-ratio:1/1; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #fff, var(--moon) 60%);
+    box-shadow:0 0 30px 10px #fff3;
+  }
+  .stars i{
+    position:absolute; width:2px; height:2px; background:#fff; border-radius:50%;
+    opacity:.85; animation: twinkle 2.2s infinite ease-in-out;
+  }
+  @keyframes twinkle{50%{opacity:.4; transform:scale(.8)}}
+
+  .shoot:before{
+    content:""; position:absolute; left:20%; top:14%; width:140px; height:2px;
+    background:linear-gradient(90deg,#ffffff, #ffffff00 70%); transform:rotate(-15deg);
+    filter:drop-shadow(0 0 6px #fff);
+    animation: shoot 3.8s linear infinite;
+  }
+  @keyframes shoot{
+    0%{ transform:translateX(-40%) translateY(0) rotate(-15deg); opacity:0 }
+    10%{ opacity:1 }
+    60%{ transform:translateX(120%) translateY(40px) rotate(-15deg); opacity:0 }
+    100%{ opacity:0 }
+  }
+
+  /* Hills parallax */
+  .hill{ position:absolute; left:-10%; right:-10%; height:42%;
+    bottom:30%; border-radius:50% 50% 0 0 / 100% 100% 0 0; transform:translateZ(0);
+  }
+  .hill.h1{ background:var(--hill-1); bottom:32%; filter:blur(0.3px); animation: hshift 26s linear infinite; }
+  .hill.h2{ background:var(--hill-2); bottom:28%; filter:blur(0.6px); animation: hshift 38s linear infinite reverse; }
+  .hill.h3{ background:var(--hill-3); bottom:24%; filter:blur(0.9px); animation: hshift 54s linear infinite; }
+  @keyframes hshift{ to{ transform:translateX(-2%) } }
+
+  /* Lake */
+  .lake{
+    position:absolute; left:50%; bottom:18%; transform:translateX(-50%); width:56%; height:22%;
+    background:
+      radial-gradient(100% 80% at 60% 40%, #ffffff18 0 20%, #0000 50%),
+      radial-gradient(100% 100% at 50% 60%, var(--water-1), var(--water-2));
+    border-radius:50%;
+    box-shadow: inset 0 0 60px #0003, 0 20px 60px #0004;
+    overflow:hidden;
+  }
+  .lake:before{
+    content:""; position:absolute; inset:-10%;
+    background: repeating-linear-gradient(90deg, #ffffff20 0 2px, #0000 2px 30px);
+    mix-blend-mode:screen; opacity:.5;
+    animation: wave 6s linear infinite;
+  }
+  .lake:after{ /* sunbeam */
+    content:""; position:absolute; left:64%; top:-10%; width:60%; height:140%;
+    background: radial-gradient(ellipse 80% 60% at 50% 20%, var(--beam), #0000 60%);
+    transform:rotate(-8deg); filter:blur(2px); opacity:.55; pointer-events:none;
+    animation: beamPulse 5s ease-in-out infinite;
+  }
+  @keyframes wave{ to{ transform:translateX(-60px) } }
+  @keyframes beamPulse{ 50%{ opacity:.35 } }
+
+  /* Ground */
+  .ground{
+    position:absolute; inset:auto 0 0; height:30%;
+    background: linear-gradient(180deg, var(--grass-1), var(--grass-2));
+    box-shadow: inset 0 20px 40px #0003;
+  }
+
+  /* Grass blades */
+  .grass{
+    position:absolute; bottom:30%; left:0; right:0; height:16%;
+    background:
+      radial-gradient(600px 80px at 20% 100%, #ffffff0f 0 50%, #0000 60%),
+      repeating-linear-gradient(90deg,
+        #ffffff00 0 10px, #ffffff08 10px 11px, #ffffff00 11px 22px);
+    pointer-events:none;
+  }
+  .blade{
+    position:absolute; width:2px; height:24px; bottom:calc(30% + 4px);
+    background:#4fab4a; transform-origin:bottom center;
+    animation: sway 2.6s ease-in-out infinite;
+    opacity:.9;
+  }
+  @keyframes sway{
+    0%,100%{ transform:rotate(calc(-2deg * var(--wind))) }
+    50%    { transform:rotate(calc( 3deg * var(--wind))) }
+  }
+
+  /* Trees */
+  .tree{
+    position:absolute; bottom:30%; width:18px; height:120px; transform-origin:bottom center;
+    animation: tsway 3.6s ease-in-out infinite;
+  }
+  .tree .trunk{ position:absolute; left:50%; bottom:0; width:8px; height:64px; transform:translateX(-50%); background:var(--trunk); border-radius:4px }
+  .tree .crown{
+    position:absolute; left:50%; bottom:46px; transform:translateX(-50%); width:90px; height:66px; border-radius:50%;
+    background: radial-gradient(80px 60px at 50% 40%, #3a9a55, var(--tree));
+    box-shadow: inset 0 -10px 20px #0002;
+  }
+  @keyframes tsway{
+    0%,100%{ transform:rotate(calc(-1.2deg * var(--wind))) }
+    50%    { transform:rotate(calc( 1.6deg * var(--wind))) }
+  }
+
+  /* Clouds */
+  .cloud{
+    position:absolute; top:12%; width:160px; height:50px; background:var(--cloud); border-radius:30px;
+    filter: blur(.2px); opacity:.95; animation: cloud 48s linear infinite;
+    box-shadow:
+      30px 10px 0 10px var(--cloud),
+      70px 0 0 6px var(--cloud),
+      100px 14px 0 12px var(--cloud);
+  }
+  @keyframes cloud{ to{ transform:translateX(-120vw) } }
+
+  /* Birds */
+  .bird{ position:absolute; top:18%; left:100%; width:26px; height:18px; opacity:var(--birds);
+    animation: bird 18s linear infinite;
+  }
+  .bird:before,.bird:after{
+    content:""; position:absolute; inset:0; border-top:2px solid var(--bird); border-left:2px solid transparent; border-right:2px solid transparent;
+    width:16px; height:16px; border-radius:50%; transform-origin:center bottom;
+    animation: flap .35s ease-in-out infinite;
+  }
+  .bird:before{ left:-10px; transform:rotate(-18deg) }
+  .bird:after{ left:10px;  transform:rotate(18deg)  }
+  @keyframes bird{ to{ transform:translateX(-120vw) translateY(12px) } }
+  @keyframes flap{ 50%{ transform:scaleX(.9) rotate(0deg) } }
+
+  /* ======== Night Mode (checkbox hack) ======== */
+  /* Letakkan input sebelum .scene di DOM, lalu gunakan ~ selector */
+  #night:checked ~ .scene{
+    --sky-1:#0f172a; --sky-2:#141c2c; --sky-3:#1b2437;
+    --hill-1:#0f3b60; --hill-2:#144b79; --hill-3:#19619e;
+    --beam:#ffffff38;
+  }
+  #night:checked ~ .scene .sun{ opacity:0 }
+  #night:checked ~ .scene .moon,
+  #night:checked ~ .scene .stars,
+  #night:checked ~ .scene .shoot{ opacity:1 }
+
+  /* Windy toggle */
+  #windy:checked ~ .scene{ --wind:1.8 }
+  /* Birds toggle */
+  #nobird:checked ~ .scene{ --birds:0 }
+
+  /* Subtle UI tip */
+  .tip{
+    position:absolute; left:12px; bottom:12px; padding:6px 10px; border-radius:10px;
+    background:#0f172a99; border:1px solid #23324c; font-size:12px; color:#cbd5e1
+  }
+  .tip b{ color:#fde047 }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="controls">
+      <span class="badge">CSS-Only Animated Scene</span>
+      <label class="toggle">Night
+        <input id="night" type="checkbox" />
+      </label>
+      <label class="toggle">Windy
+        <input id="windy" type="checkbox" />
+      </label>
+      <label class="toggle">Hide Birds
+        <input id="nobird" type="checkbox" />
+      </label>
+    </div>
+
+    <!-- SCENE -->
+    <div class="scene">
+      <!-- sky layers -->
+      <div class="sun"></div>
+      <div class="moon"></div>
+      <div class="stars">
+        <!-- beberapa bintang acak -->
+        <i style="left:8%; top:14%"></i><i style="left:14%; top:30%"></i><i style="left:22%; top:10%"></i>
+        <i style="left:28%; top:24%"></i><i style="left:36%; top:16%"></i><i style="left:44%; top:8%"></i>
+        <i style="left:52%; top:20%"></i><i style="left:62%; top:12%"></i><i style="left:74%; top:26%"></i>
+        <i style="left:86%; top:18%"></i><i style="left:70%; top:6%"></i>
+      </div>
+      <div class="shoot"></div>
+
+      <!-- clouds (looping) -->
+      <div class="cloud" style="left:110%; animation-delay:-4s"></div>
+      <div class="cloud" style="left:150%; top:16%; width:220px; height:60px; animation-duration:60s; animation-delay:-18s"></div>
+      <div class="cloud" style="left:130%; top:8%;  width:140px; height:44px; animation-duration:48s; animation-delay:-30s"></div>
+
+      <!-- birds -->
+      <div class="bird" style="animation-delay:-2s; top:22%"></div>
+      <div class="bird" style="animation-delay:-8s; top:18%"></div>
+      <div class="bird" style="animation-delay:-12s; top:26%"></div>
+
+      <!-- hills -->
+      <div class="hill h3"></div>
+      <div class="hill h2"></div>
+      <div class="hill h1"></div>
+
+      <!-- lake -->
+      <div class="lake"></div>
+
+      <!-- ground & grass -->
+      <div class="ground"></div>
+      <div class="grass"></div>
+
+      <!-- random grass blades -->
+      <div class="blade" style="left:8%"></div><div class="blade" style="left:10%; animation-delay:-.2s"></div>
+      <div class="blade" style="left:12%; height:28px; animation-delay:-.6s"></div>
+      <div class="blade" style="left:18%"></div><div class="blade" style="left:20%; height:22px; animation-delay:-.8s"></div>
+      <div class="blade" style="left:26%; animation-delay:-.4s"></div><div class="blade" style="left:28%; height:30px"></div>
+      <div class="blade" style="left:34%"></div><div class="blade" style="left:36%; height:26px"></div>
+      <div class="blade" style="left:42%; animation-delay:-.7s"></div><div class="blade" style="left:44%"></div>
+      <div class="blade" style="left:50%"></div><div class="blade" style="left:52%; height:28px"></div>
+      <div class="blade" style="left:58%"></div><div class="blade" style="left:60%; animation-delay:-.5s"></div>
+      <div class="blade" style="left:66%; height:22px"></div><div class="blade" style="left:70%"></div>
+      <div class="blade" style="left:74%; animation-delay:-.3s"></div><div class="blade" style="left:78%"></div>
+      <div class="blade" style="left:84%"></div><div class="blade" style="left:88%; height:26px"></div>
+
+      <!-- trees (variasi posisi & ukuran) -->
+      <div class="tree" style="left:12%; height:110px; animation-delay:-.2s">
+        <div class="trunk"></div><div class="crown" style="width:78px;height:56px"></div>
+      </div>
+      <div class="tree" style="left:22%; height:130px; animation-delay:-.5s">
+        <div class="trunk" style="height:70px"></div><div class="crown"></div>
+      </div>
+      <div class="tree" style="left:32%; height:120px; animation-delay:-.1s">
+        <div class="trunk"></div><div class="crown" style="width:86px;height:60px"></div>
+      </div>
+      <div class="tree" style="left:68%; height:128px; animation-delay:-.3s">
+        <div class="trunk" style="height:68px"></div><div class="crown"></div>
+      </div>
+      <div class="tree" style="left:78%; height:112px; animation-delay:-.6s">
+        <div class="trunk"></div><div class="crown" style="width:74px;height:54px"></div>
+      </div>
+
+      <!-- tip -->
+      <div class="tip">☀️ <b>Night</b> untuk mode malam • 💨 <b>Windy</b> untuk angin kencang • 🐦 <b>Hide Birds</b> untuk sembunyiin burung</div>
+    </div>
+  </div>
+</body>
+</html>
